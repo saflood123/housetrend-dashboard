@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>HouseTrend — Health Dashboard</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body class="viz-root">
+
+  <header class="topbar">
+    <h1>HouseTrend Health</h1>
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="icon-button" title="Toggle light/dark" aria-label="Toggle light/dark theme">🌓</button>
+      <button id="sign-out" class="ghost-button" hidden>Sign out</button>
+    </div>
+  </header>
+
+  <main>
+    <section id="signed-out" class="centered-card">
+      <h2>Sign in to view your data</h2>
+      <p class="muted">Your health and fitness trends, pulled from your own HouseTrend account.</p>
+      <button id="sign-in-apple" class="apple-button">
+        <span>Sign in with Apple</span>
+      </button>
+      <p id="auth-error" class="error-text" hidden></p>
+    </section>
+
+    <section id="dashboard" hidden>
+      <div class="range-row">
+        <span class="muted">Range:</span>
+        <div class="segmented" id="range-toggle">
+          <button data-range="30" class="selected">30 days</button>
+          <button data-range="90">90 days</button>
+          <button data-range="365">365 days</button>
+        </div>
+      </div>
+
+      <div class="chart-grid">
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Daily steps</h3>
+            <button class="table-toggle" data-target="steps">View as table</button>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-steps"></canvas></div>
+          <div id="table-steps" class="data-table-wrap" hidden></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Resting heart rate</h3>
+            <button class="table-toggle" data-target="heart-rate">View as table</button>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-heart-rate"></canvas></div>
+          <div id="table-heart-rate" class="data-table-wrap" hidden></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Weight</h3>
+            <button class="table-toggle" data-target="weight">View as table</button>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-weight"></canvas></div>
+          <div id="table-weight" class="data-table-wrap" hidden></div>
+        </article>
+
+        <article class="chart-card">
+          <div class="chart-card-head">
+            <h3>Gym sessions</h3>
+            <button class="table-toggle" data-target="gym">View as table</button>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-gym"></canvas></div>
+          <div id="table-gym" class="data-table-wrap" hidden></div>
+        </article>
+
+        <article class="chart-card chart-card-wide">
+          <div class="chart-card-head">
+            <h3>Running &amp; cycling activity</h3>
+            <button class="table-toggle" data-target="activity">View as table</button>
+          </div>
+          <div class="chart-canvas-wrap"><canvas id="chart-activity"></canvas></div>
+          <div id="table-activity" class="data-table-wrap" hidden></div>
+        </article>
+      </div>
+    </section>
+  </main>
+
+  <script type="module" src="src/main.js"></script>
+</body>
+</html>

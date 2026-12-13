@@ -1,0 +1,198 @@
+/* Tokens follow the dataviz skill's reference palette (references/palette.md) —
+   chrome/ink from "Chart chrome & ink", series colors from the validated
+   categorical slots 1 (blue) and 2 (orange). Dark mode is a real selectable
+   state (data-theme), not just an automatic prefers-color-scheme flip. */
+
+.viz-root {
+  color-scheme: light;
+  --surface-1:      #fcfcfb;
+  --page-plane:     #f9f9f7;
+  --text-primary:   #0b0b0b;
+  --text-secondary: #52514e;
+  --text-muted:     #898781;
+  --gridline:       #e1e0d9;
+  --axis-line:      #c3c2b7;
+  --border-hairline: rgba(11,11,11,0.10);
+  --series-1:       #2a78d6; /* blue — single-series line charts */
+  --series-2:       #eb6834; /* orange — second series (cycling) */
+}
+
+@media (prefers-color-scheme: dark) {
+  :root:where(:not([data-theme="light"])) .viz-root {
+    color-scheme: dark;
+    --surface-1:      #1a1a19;
+    --page-plane:     #0d0d0d;
+    --text-primary:   #ffffff;
+    --text-secondary: #c3c2b7;
+    --text-muted:     #898781;
+    --gridline:       #2c2c2a;
+    --axis-line:      #383835;
+    --border-hairline: rgba(255,255,255,0.10);
+    --series-1:       #3987e5;
+    --series-2:       #d95926;
+  }
+}
+
+:root[data-theme="dark"] .viz-root {
+  color-scheme: dark;
+  --surface-1:      #1a1a19;
+  --page-plane:     #0d0d0d;
+  --text-primary:   #ffffff;
+  --text-secondary: #c3c2b7;
+  --text-muted:     #898781;
+  --gridline:       #2c2c2a;
+  --axis-line:      #383835;
+  --border-hairline: rgba(255,255,255,0.10);
+  --series-1:       #3987e5;
+  --series-2:       #d95926;
+}
+
+* { box-sizing: border-box; }
+
+body.viz-root {
+  margin: 0;
+  min-height: 100vh;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+}
+
+h1, h2, h3 { font-weight: 600; margin: 0; }
+
+.muted { color: var(--text-secondary); }
+
+.topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 16px 24px;
+  border-bottom: 1px solid var(--border-hairline);
+  background: var(--surface-1);
+}
+
+.topbar h1 { font-size: 1.1rem; }
+
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.icon-button, .ghost-button, .apple-button, .table-toggle {
+  font-family: inherit;
+  cursor: pointer;
+  border-radius: 8px;
+  border: 1px solid var(--border-hairline);
+  background: var(--surface-1);
+  color: var(--text-primary);
+  padding: 8px 12px;
+  font-size: 0.9rem;
+}
+
+.icon-button {
+  padding: 6px 10px;
+  background: transparent;
+}
+
+.apple-button {
+  background: var(--text-primary);
+  color: var(--surface-1);
+  padding: 12px 20px;
+  font-weight: 600;
+}
+
+.table-toggle {
+  font-size: 0.78rem;
+  padding: 4px 8px;
+  color: var(--text-secondary);
+}
+
+main { max-width: 1100px; margin: 0 auto; padding: 24px; }
+
+.centered-card {
+  max-width: 420px;
+  margin: 15vh auto 0;
+  text-align: center;
+  background: var(--surface-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 32px 24px;
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  align-items: center;
+}
+
+.error-text {
+  color: #d03b3b; /* status: critical, from the fixed status palette */
+}
+
+.range-row {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.segmented {
+  display: inline-flex;
+  border: 1px solid var(--border-hairline);
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.segmented button {
+  font-family: inherit;
+  border: none;
+  background: var(--surface-1);
+  color: var(--text-secondary);
+  padding: 6px 14px;
+  font-size: 0.85rem;
+  cursor: pointer;
+  border-right: 1px solid var(--border-hairline);
+}
+
+.segmented button:last-child { border-right: none; }
+
+.segmented button.selected {
+  background: var(--text-primary);
+  color: var(--surface-1);
+}
+
+.chart-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(380px, 1fr));
+  gap: 16px;
+}
+
+.chart-card {
+  background: var(--surface-1);
+  border: 1px solid var(--border-hairline);
+  border-radius: 12px;
+  padding: 16px;
+}
+
+.chart-card-wide { grid-column: 1 / -1; }
+
+.chart-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-bottom: 8px;
+}
+
+.chart-canvas-wrap { position: relative; height: 260px; }
+
+.data-table-wrap { margin-top: 12px; overflow-x: auto; }
+
+.data-table-wrap table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+}
+
+.data-table-wrap th, .data-table-wrap td {
+  text-align: left;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--gridline);
+  font-variant-numeric: tabular-nums;
+  color: var(--text-secondary);
+}
+
+.data-table-wrap th { color: var(--text-primary); }
