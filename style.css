@@ -57,6 +57,11 @@ body.viz-root {
   font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 
+/* Without this, rules like .centered-card's `display: flex` (same specificity
+   as the browser's own [hidden] rule, but defined later) win the cascade and
+   the "signed out" card stays visible even when its hidden attribute is set. */
+[hidden] { display: none !important; }
+
 h1, h2, h3 { font-weight: 600; margin: 0; }
 
 .muted { color: var(--text-secondary); }
