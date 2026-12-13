@@ -1,4 +1,4 @@
-import { signInWithApple, signOut, getSession, onAuthChange } from './auth.js';
+import { signInWithApple, signOut, onAuthChange } from './auth.js';
 import { fetchSteps, fetchHeartRate, fetchWeight, fetchGymSessions, fetchActivities } from './data.js';
 import { renderLineChart, renderGymChart, renderActivityChart, renderTable } from './charts.js';
 
@@ -132,17 +132,14 @@ async function loadAndRenderAll() {
 }
 
 // --- Auth state drives everything ---
+//
+// onAuthStateChange fires immediately with the current session on subscribe
+// (including right after Supabase finishes processing the Apple redirect's
+// URL hash), so it's the single source of truth — a separate initial
+// getSession() call raced against it and could briefly show the wrong view
+// right after landing back from Apple's sign-in.
 
 onAuthChange((session) => {
-  if (session) {
-    showDashboard();
-    loadAndRenderAll();
-  } else {
-    showSignedOut();
-  }
-});
-
-getSession().then((session) => {
   if (session) {
     showDashboard();
     loadAndRenderAll();
