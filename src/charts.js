@@ -75,48 +75,69 @@ export function renderGymChart(canvasId, sessions) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
 
-  // Plot session *count* per day rather than duration — duration_min is
-  // often left at 0 (not everyone tracks session length), which would
-  // otherwise render invisible zero-height bars even though real sessions
-  // exist for that day.
-  const byDate = new Map();
+  // Stacked by session name/type (Legs, Arms, Push Day, ...) so you can see
+  // *what* you did each day, not just that a session happened. Plots count
+  // rather than duration_min, since that's often left at 0.
+  const normalizedName = (s) => (s.name || '').trim() || 'Session';
+
+  // Fixed category order: first-seen in the data, capped at 8 — the
+  // categorical palette's 8 slots validate adjacent-pair contrast (stacks,
+  // bars, lines) in both light and dark. A 9th+ distinct name folds into
+  // "Other" rather than generating a new, unvalidated hue.
+  const seen = [];
+  for (const s of sessions) {
+    const name = normalizedName(s);
+    if (!seen.includes(name)) seen.push(name);
+  }
+  const categories = seen.slice(0, 8);
+  const hasOther = seen.length > categories.length;
+  const categoryFor = (s) => {
+    const name = normalizedName(s);
+    return categories.includes(name) ? name : 'Other';
+  };
+
+  const days = [...new Set(sessions.map((s) => s.session_date.slice(0, 10)))].sort();
+  const allCategories = hasOther ? [...categories, 'Other'] : categories;
+
+  const counts = new Map(allCategories.map((cat) => [cat, new Map(days.map((d) => [d, 0]))]));
   for (const s of sessions) {
     const day = s.session_date.slice(0, 10);
-    const entry = byDate.get(day) ?? { count: 0, names: [] };
-    entry.count += 1;
-    entry.names.push(s.name || 'Session');
-    byDate.set(day, entry);
+    const cat = categoryFor(s);
+    counts.get(cat).set(day, counts.get(cat).get(day) + 1);
   }
-  const days = [...byDate.keys()].sort();
+
+  const datasets = allCategories.map((cat, i) => ({
+    label: cat,
+    data: days.map((d) => counts.get(cat).get(d)),
+    backgroundColor: cat === 'Other' ? cssVar('--series-other') : cssVar(`--series-${i + 1}`),
+    borderRadius: 4,
+    maxBarThickness: 28,
+  }));
 
   instances[canvasId] = new Chart(ctx, {
     type: 'bar',
-    data: {
-      labels: days,
-      datasets: [{
-        data: days.map((d) => byDate.get(d).count),
-        backgroundColor: cssVar('--series-1'),
-        borderRadius: 4,
-        maxBarThickness: 28,
-      }],
-    },
+    data: { labels: days, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       plugins: {
-        legend: { display: false },
+        legend: {
+          display: datasets.length > 1,
+          position: 'top',
+          align: 'start',
+          labels: { color: cssVar('--text-secondary'), boxWidth: 12, boxHeight: 12 },
+        },
         tooltip: {
+          mode: 'index',
+          filter: (item) => item.raw > 0,
           callbacks: {
-            label: (c) => {
-              const entry = byDate.get(days[c.dataIndex]);
-              return `${entry.count} session${entry.count === 1 ? '' : 's'}: ${entry.names.join(', ')}`;
-            },
+            label: (c) => `${c.dataset.label}: ${c.raw}`,
           },
         },
       },
       scales: {
-        ...baseScales(),
-        y: { ...baseScales().y, ticks: { ...baseScales().y.ticks, stepSize: 1 } },
+        x: { ...baseScales().x, stacked: true },
+        y: { ...baseScales().y, stacked: true, ticks: { ...baseScales().y.ticks, stepSize: 1 } },
       },
     },
   });
