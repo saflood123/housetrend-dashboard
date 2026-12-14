@@ -74,12 +74,27 @@ export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '' 
 export function renderGymChart(canvasId, sessions) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
+
+  // Plot session *count* per day rather than duration — duration_min is
+  // often left at 0 (not everyone tracks session length), which would
+  // otherwise render invisible zero-height bars even though real sessions
+  // exist for that day.
+  const byDate = new Map();
+  for (const s of sessions) {
+    const day = s.session_date.slice(0, 10);
+    const entry = byDate.get(day) ?? { count: 0, names: [] };
+    entry.count += 1;
+    entry.names.push(s.name || 'Session');
+    byDate.set(day, entry);
+  }
+  const days = [...byDate.keys()].sort();
+
   instances[canvasId] = new Chart(ctx, {
     type: 'bar',
     data: {
-      labels: sessions.map((s) => s.session_date.slice(0, 10)),
+      labels: days,
       datasets: [{
-        data: sessions.map((s) => s.duration_min),
+        data: days.map((d) => byDate.get(d).count),
         backgroundColor: cssVar('--series-1'),
         borderRadius: 4,
         maxBarThickness: 28,
@@ -93,13 +108,16 @@ export function renderGymChart(canvasId, sessions) {
         tooltip: {
           callbacks: {
             label: (c) => {
-              const s = sessions[c.dataIndex];
-              return `${s.name || 'Session'}: ${s.duration_min} min`;
+              const entry = byDate.get(days[c.dataIndex]);
+              return `${entry.count} session${entry.count === 1 ? '' : 's'}: ${entry.names.join(', ')}`;
             },
           },
         },
       },
-      scales: baseScales(),
+      scales: {
+        ...baseScales(),
+        y: { ...baseScales().y, ticks: { ...baseScales().y.ticks, stepSize: 1 } },
+      },
     },
   });
 }
