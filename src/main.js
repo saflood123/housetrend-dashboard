@@ -103,11 +103,22 @@ async function loadAndRenderAll() {
       [{ label: 'Date', value: (r) => r.metric_date }, { label: 'Resting HR (bpm)', value: (r) => r.avg }],
       heartRate);
 
-    const weightUnit = weight[0]?.unit ?? '';
-    renderLineChart('chart-weight', weight, { valueKey: 'avg', unit: weightUnit });
+    // Supabase always stores weight in kg regardless of the iOS app's display
+    // unit (that preference is local-only, not synced) — convert to lb here
+    // to match how it's actually shown in the app.
+    const KG_TO_LB = 2.2046226218;
+    const toLb = (kg) => (kg == null ? kg : Math.round(kg * KG_TO_LB * 10) / 10);
+    const weightLb = weight.map((r) => ({
+      ...r,
+      total: toLb(r.total),
+      avg: toLb(r.avg),
+      min: toLb(r.min),
+      max: toLb(r.max),
+    }));
+    renderLineChart('chart-weight', weightLb, { valueKey: 'avg', unit: 'lb' });
     renderTable('table-weight',
-      [{ label: 'Date', value: (r) => r.metric_date }, { label: `Weight (${weightUnit})`, value: (r) => r.avg }],
-      weight);
+      [{ label: 'Date', value: (r) => r.metric_date }, { label: 'Weight (lb)', value: (r) => r.avg }],
+      weightLb);
 
     renderGymChart('chart-gym', gym);
     renderTable('table-gym',
