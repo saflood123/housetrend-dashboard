@@ -1,6 +1,6 @@
 import { signInWithApple, signOut, onAuthChange } from './auth.js';
-import { fetchSteps, fetchHeartRate, fetchWeight, fetchGymSessions, fetchActivities } from './data.js';
-import { renderLineChart, renderGymChart, renderActivityChart, renderTable } from './charts.js';
+import { fetchSteps, fetchHeartRate, fetchWeight, fetchGymSessions } from './data.js';
+import { renderLineChart, renderGymChart, renderTable } from './charts.js';
 
 const signedOutEl = document.getElementById('signed-out');
 const dashboardEl = document.getElementById('dashboard');
@@ -85,12 +85,11 @@ document.querySelectorAll('.table-toggle').forEach((btn) => {
 
 async function loadAndRenderAll() {
   try {
-    const [steps, heartRate, weight, gym, activities] = await Promise.all([
+    const [steps, heartRate, weight, gym] = await Promise.all([
       fetchSteps(rangeDays),
       fetchHeartRate(rangeDays),
       fetchWeight(rangeDays),
       fetchGymSessions(rangeDays),
-      fetchActivities(rangeDays),
     ]);
 
     renderLineChart('chart-steps', steps, { valueKey: 'total' });
@@ -128,15 +127,6 @@ async function loadAndRenderAll() {
         { label: 'Duration (min)', value: (r) => r.duration_min },
       ],
       gym);
-
-    renderActivityChart('chart-activity', activities);
-    renderTable('table-activity',
-      [
-        { label: 'Date', value: (r) => r.activity_ts.slice(0, 10) },
-        { label: 'Type', value: (r) => r.activity_type },
-        { label: 'Distance (km)', value: (r) => (r.distance_m / 1000).toFixed(1) },
-      ],
-      activities);
   } catch (err) {
     console.error('Failed to load dashboard data:', err);
   }

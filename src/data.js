@@ -39,13 +39,3 @@ export async function fetchGymSessions(rangeDays) {
   if (error) throw error;
   return data ?? [];
 }
-
-export async function fetchActivities(rangeDays) {
-  const { data, error } = await supabase
-    .from('zwift_activity_summary')
-    .select('activity_ts, distance_m, activity_type')
-    .gte('activity_ts', daysAgoISO(rangeDays))
-    .order('activity_ts', { ascending: true });
-  if (error) throw error;
-  return data ?? [];
-}
