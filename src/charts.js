@@ -98,8 +98,8 @@ export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '',
   });
 }
 
-/** Stacked area chart — session count per day, broken down by session
- *  name/type (Legs, Arms, Push Day, ...). */
+/** Plain (non-stacked) line chart — one line per session name/type (Legs,
+ *  Arms, Push Day, ...), each showing that type's count per day. */
 export function renderGymChart(canvasId, sessions) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
@@ -141,12 +141,12 @@ export function renderGymChart(canvasId, sessions) {
       label: cat,
       data: days.map((d) => counts.get(cat).get(d)),
       borderColor: color,
-      backgroundColor: withAlpha(color, 0.35),
+      backgroundColor: color,
       borderWidth: 2,
       pointRadius: 0,
       pointHoverRadius: 6,
       pointBackgroundColor: color,
-      fill: true,
+      fill: false,
       tension: 0.25,
     };
   });
@@ -174,8 +174,8 @@ export function renderGymChart(canvasId, sessions) {
         },
       },
       scales: {
-        x: { ...baseScales().x, stacked: true },
-        y: { ...baseScales().y, stacked: true, ticks: { ...baseScales().y.ticks, stepSize: 1 } },
+        x: baseScales().x,
+        y: { ...baseScales().y, ticks: { ...baseScales().y.ticks, stepSize: 1 } },
       },
     },
   });
