@@ -6,6 +6,13 @@ function cssVar(name) {
   return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
 }
 
+function withAlpha(hex, alpha) {
+  const r = parseInt(hex.slice(1, 3), 16);
+  const g = parseInt(hex.slice(3, 5), 16);
+  const b = parseInt(hex.slice(5, 7), 16);
+  return `rgba(${r}, ${g}, ${b}, ${alpha})`;
+}
+
 function destroy(canvasId) {
   if (instances[canvasId]) {
     instances[canvasId].destroy();
@@ -91,7 +98,8 @@ export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '',
   });
 }
 
-/** Single-series bar chart (gym session duration per date). */
+/** Stacked area chart — session count per day, broken down by session
+ *  name/type (Legs, Arms, Push Day, ...). */
 export function renderGymChart(canvasId, sessions) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
@@ -127,20 +135,29 @@ export function renderGymChart(canvasId, sessions) {
     counts.get(cat).set(day, counts.get(cat).get(day) + 1);
   }
 
-  const datasets = allCategories.map((cat, i) => ({
-    label: cat,
-    data: days.map((d) => counts.get(cat).get(d)),
-    backgroundColor: cat === 'Other' ? cssVar('--series-other') : cssVar(`--series-${i + 1}`),
-    borderRadius: 4,
-    maxBarThickness: 28,
-  }));
+  const datasets = allCategories.map((cat, i) => {
+    const color = cat === 'Other' ? cssVar('--series-other') : cssVar(`--series-${i + 1}`);
+    return {
+      label: cat,
+      data: days.map((d) => counts.get(cat).get(d)),
+      borderColor: color,
+      backgroundColor: withAlpha(color, 0.35),
+      borderWidth: 2,
+      pointRadius: 0,
+      pointHoverRadius: 6,
+      pointBackgroundColor: color,
+      fill: true,
+      tension: 0.25,
+    };
+  });
 
   instances[canvasId] = new Chart(ctx, {
-    type: 'bar',
+    type: 'line',
     data: { labels: days, datasets },
     options: {
       responsive: true,
       maintainAspectRatio: false,
+      interaction: { mode: 'index', intersect: false },
       plugins: {
         legend: {
           display: datasets.length > 1,
