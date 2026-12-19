@@ -98,7 +98,7 @@ async function loadAndRenderAll() {
       [{ label: 'Date', value: (r) => r.metric_date }, { label: 'Steps', value: (r) => r.total }],
       steps);
 
-    renderLineChart('chart-heart-rate', heartRate, { valueKey: 'avg', unit: 'bpm' });
+    renderLineChart('chart-heart-rate', heartRate, { valueKey: 'avg', unit: 'bpm', zoom: true });
     renderTable('table-heart-rate',
       [{ label: 'Date', value: (r) => r.metric_date }, { label: 'Resting HR (bpm)', value: (r) => r.avg }],
       heartRate);
@@ -115,7 +115,7 @@ async function loadAndRenderAll() {
       min: toLb(r.min),
       max: toLb(r.max),
     }));
-    renderLineChart('chart-weight', weightLb, { valueKey: 'avg', unit: 'lb' });
+    renderLineChart('chart-weight', weightLb, { valueKey: 'avg', unit: 'lb', zoom: true });
     renderTable('table-weight',
       [{ label: 'Date', value: (r) => r.metric_date }, { label: 'Weight (lb)', value: (r) => r.avg }],
       weightLb);

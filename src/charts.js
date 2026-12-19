@@ -13,7 +13,8 @@ function destroy(canvasId) {
   }
 }
 
-function baseScales() {
+function baseScales({ zoomMin, zoomMax } = {}) {
+  const zoomed = zoomMin !== undefined && zoomMax !== undefined;
   return {
     x: {
       grid: { color: cssVar('--gridline'), drawTicks: false },
@@ -21,7 +22,8 @@ function baseScales() {
       border: { color: cssVar('--axis-line') },
     },
     y: {
-      beginAtZero: true,
+      beginAtZero: !zoomed,
+      ...(zoomed ? { suggestedMin: zoomMin, suggestedMax: zoomMax } : {}),
       grid: { color: cssVar('--gridline'), drawTicks: false },
       ticks: { color: cssVar('--text-muted') },
       border: { color: cssVar('--axis-line') },
@@ -29,17 +31,36 @@ function baseScales() {
   };
 }
 
+/** suggestedMin/Max padded ~12% beyond the data's own range, so the axis
+ *  "zooms in" on where the values actually sit instead of always starting
+ *  at 0 — a small day-to-day swing (e.g. weight within a few lb) stops
+ *  looking like a flat line near the top of an otherwise-empty 0-N scale. */
+function zoomRange(values) {
+  const real = values.filter((v) => v != null);
+  if (real.length < 2) return undefined;
+  const min = Math.min(...real);
+  const max = Math.max(...real);
+  const pad = Math.max((max - min) * 0.12, (max - min === 0 ? max * 0.05 : 0));
+  return { zoomMin: min - pad, zoomMax: max + pad };
+}
+
 /** Single-series line chart (steps / resting heart rate / weight). No legend —
- *  a lone series needs none; the card title already names it. */
-export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '' } = {}) {
+ *  a lone series needs none; the card title already names it. Pass
+ *  `zoom: true` for metrics with no meaningful "near zero" (heart rate,
+ *  weight) — leave it off for metrics like steps where 0 is a real,
+ *  comparably-scaled value worth keeping in view. */
+export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '', zoom = false } = {}) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
+  const values = points.map((p) => p[valueKey] ?? p.total ?? null);
+  const range = zoom ? zoomRange(values) : undefined;
+
   instances[canvasId] = new Chart(ctx, {
     type: 'line',
     data: {
       labels: points.map((p) => p.metric_date),
       datasets: [{
-        data: points.map((p) => p[valueKey] ?? p.total ?? null),
+        data: values,
         borderColor: cssVar('--series-1'),
         backgroundColor: cssVar('--series-1'),
         borderWidth: 2,
@@ -65,7 +86,7 @@ export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '' 
           },
         },
       },
-      scales: baseScales(),
+      scales: baseScales(range),
     },
   });
 }
