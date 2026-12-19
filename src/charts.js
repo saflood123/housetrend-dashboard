@@ -104,78 +104,52 @@ export function renderLineChart(canvasId, points, { valueKey = 'avg', unit = '',
   });
 }
 
-/** Plain (non-stacked) line chart — one line per session name/type (Legs,
- *  Arms, Push Day, ...), each showing that type's count per day. */
+/** Single combined line — total session count per day, regardless of type.
+ *  Tooltip lists which session name(s) made up that day's count. */
 export function renderGymChart(canvasId, sessions) {
   destroy(canvasId);
   const ctx = document.getElementById(canvasId);
 
-  // Stacked by session name/type (Legs, Arms, Push Day, ...) so you can see
-  // *what* you did each day, not just that a session happened. Plots count
-  // rather than duration_min, since that's often left at 0.
-  const normalizedName = (s) => (s.name || '').trim() || 'Session';
-
-  // Fixed category order: first-seen in the data, capped at 8 — the
-  // categorical palette's 8 slots validate adjacent-pair contrast (stacks,
-  // bars, lines) in both light and dark. A 9th+ distinct name folds into
-  // "Other" rather than generating a new, unvalidated hue.
-  const seen = [];
-  for (const s of sessions) {
-    const name = normalizedName(s);
-    if (!seen.includes(name)) seen.push(name);
-  }
-  const categories = seen.slice(0, 8);
-  const hasOther = seen.length > categories.length;
-  const categoryFor = (s) => {
-    const name = normalizedName(s);
-    return categories.includes(name) ? name : 'Other';
-  };
-
-  const days = [...new Set(sessions.map((s) => s.session_date.slice(0, 10)))].sort();
-  const allCategories = hasOther ? [...categories, 'Other'] : categories;
-
-  const counts = new Map(allCategories.map((cat) => [cat, new Map(days.map((d) => [d, 0]))]));
+  const byDate = new Map();
   for (const s of sessions) {
     const day = s.session_date.slice(0, 10);
-    const cat = categoryFor(s);
-    counts.get(cat).set(day, counts.get(cat).get(day) + 1);
+    const entry = byDate.get(day) ?? { count: 0, names: [] };
+    entry.count += 1;
+    entry.names.push((s.name || '').trim() || 'Session');
+    byDate.set(day, entry);
   }
-
-  const datasets = allCategories.map((cat, i) => {
-    const color = cat === 'Other' ? cssVar('--series-other') : cssVar(`--series-${i + 1}`);
-    return {
-      label: cat,
-      data: days.map((d) => counts.get(cat).get(d)),
-      borderColor: color,
-      backgroundColor: color,
-      borderWidth: 2,
-      pointRadius: 0,
-      pointHoverRadius: 6,
-      pointBackgroundColor: color,
-      fill: false,
-      tension: 0.25,
-    };
-  });
+  const days = [...byDate.keys()].sort();
 
   instances[canvasId] = new Chart(ctx, {
     type: 'line',
-    data: { labels: days, datasets },
+    data: {
+      labels: days,
+      datasets: [{
+        data: days.map((d) => byDate.get(d).count),
+        borderColor: cssVar('--series-1'),
+        backgroundColor: cssVar('--series-1'),
+        borderWidth: 2,
+        pointRadius: 0,
+        pointHoverRadius: 6,
+        pointBackgroundColor: cssVar('--series-1'),
+        fill: false,
+        tension: 0.25,
+      }],
+    },
     options: {
       responsive: true,
       maintainAspectRatio: false,
       interaction: { mode: 'index', intersect: false },
       plugins: {
-        legend: {
-          display: datasets.length > 1,
-          position: 'top',
-          align: 'start',
-          labels: { color: cssVar('--text-secondary'), boxWidth: 12, boxHeight: 12 },
-        },
+        legend: { display: false },
         tooltip: {
           mode: 'index',
-          filter: (item) => item.raw > 0,
+          intersect: false,
           callbacks: {
-            label: (c) => `${c.dataset.label}: ${c.raw}`,
+            label: (c) => {
+              const entry = byDate.get(days[c.dataIndex]);
+              return `${entry.count} session${entry.count === 1 ? '' : 's'}: ${entry.names.join(', ')}`;
+            },
           },
         },
       },
