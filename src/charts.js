@@ -3,7 +3,13 @@ import { Chart } from 'https://esm.sh/chart.js@4/auto';
 const instances = {};
 
 function cssVar(name) {
-  return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+  // Every --series-*/--text-*/etc. custom property is declared on .viz-root
+  // (the <body> element), not <html> — custom properties only inherit
+  // downward to descendants, never upward to ancestors, so reading from
+  // document.documentElement here always returned an empty string. Canvas
+  // silently falls back to black for an invalid/empty color, which is why
+  // every chart's colors were actually just plain black this whole time.
+  return getComputedStyle(document.body).getPropertyValue(name).trim();
 }
 
 function withAlpha(hex, alpha) {
